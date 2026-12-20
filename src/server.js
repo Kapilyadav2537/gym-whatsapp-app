@@ -16,6 +16,7 @@ const supabase = createClient(
 
 // Preserve raw body for Razorpay webhook signature verification
 app.use('/api/webhook/razorpay', express.raw({ type: 'application/json' }));
+app.use((req, _res, next) => { console.log(req.method, req.originalUrl); next(); });
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));
 
@@ -70,18 +71,23 @@ app.post('/api/webhook/whatsapp', async (req, res) => {
     const profileName = change?.contacts?.[0]?.profile?.name || 'Member';
 
     // Ensure member exists in Supabase
-    let { data: member } = await supabase
+    let { data: member, error: findErr } = await supabase
       .from('members')
       .select('*, plans(*)')
       .eq('phone', from)
       .maybeSingle();
+    if (findErr) console.error('member lookup failed:', findErr.message);
 
     if (!member) {
-      const { data: created } = await supabase
+      const { data: created, error: createErr } = await supabase
         .from('members')
         .insert({ name: profileName, phone: from })
         .select('*, plans(*)')
         .single();
+      if (createErr) {
+        console.error('member insert failed:', createErr.message);
+        return;
+      }
       member = created;
     }
 
