@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gym Owner Dashboard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="bg-white border-b border-slate-200 px-6 h-16 flex items-center justify-between">
+    <h1 class="text-lg font-bold">Gym Owner Dashboard</h1>
+    <div class="flex items-center gap-2">
+      <input id="pinInput" type="password" placeholder="Owner PIN" class="border border-slate-200 rounded-lg px-3 py-1.5 text-sm w-32" />
+      <button id="btnLoad" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-indigo-700">Load Data</button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-6 space-y-6">
+    <div id="statusMsg" class="text-sm text-slate-500">Enter your Owner PIN to load live members and payments from Supabase.</div>
+    <div id="dashboardRoot" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="kpiCards"></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5">
+        <h2 class="text-base font-bold mb-4">Members</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b text-xs uppercase text-slate-500">
+                <th class="py-2">Name</th>
+                <th class="py-2">Phone</th>
+                <th class="py-2">Plan</th>
+                <th class="py-2">Expiry</th>
+                <th class="py-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="membersBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5">
+        <h2 class="text-base font-bold mb-4">Recent Payments</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b text-xs uppercase text-slate-500">
+                <th class="py-2">Member</th>
+                <th class="py-2">Plan</th>
+                <th class="py-2">Method</th>
+                <th class="py-2">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    async function loadDashboard() {
+      const pin = document.getElementById('pinInput').value.trim();
+      const status = document.getElementById('statusMsg');
+      try {
+        const res = await fetch('/api/owner/dashboard', { headers: { 'x-owner-pin': pin } });
+        if (!res.ok) {
+          status.textContent = 'Invalid PIN or server error.';
+          return;
+        }
+        const data = await res.json();
+        status.classList.add('hidden');
+        document.getElementById('dashboardRoot').classList.remove('hidden');
+
+        const rev = data.payments.reduce((s, p) => s + Number(p.amount_inr || 0), 0);
+        document.getElementById('kpiCards').innerHTML = `
+          <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">Total Members</p><p class="text-2xl font-bold">${data.members.length}</p></div>
+          <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">Total Revenue</p><p class="text-2xl font-bold">₹${rev.toLocaleString('en-IN')}</p></div>
+          <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">Active Plans</p><p class="text-2xl font-bold">${data.plans.length}</p></div>
+        `;
+
+        document.getElementById('membersBody').innerHTML = data.members.map(m => `
+          <tr>
+            <td class="py-2.5 font-medium">${m.name}</td>
+            <td class="py-2.5 text-slate-500">+${m.phone}</td>
+            <td class="py-2.5">${m.plans?.name || '—'}</td>
+            <td class="py-2.5">${m.end_date || '—'}</td>
+            <td class="py-2.5 text-right">
+              <button data-notify="${m.id}" class="px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100">Notify</button>
+            </td>
+          </tr>
+        `).join('');
+
+        document.getElementById('paymentsBody').innerHTML = data.payments.map(p => `
+          <tr>
+            <td class="py-2.5 font-medium">${p.members?.name || 'Member'}</td>
+            <td class="py-2.5">${p.plans?.name || '—'}</td>
+            <td class="py-2.5 text-slate-500">${p.method}</td>
+            <td class="py-2.5 font-semibold text-emerald-700">₹${Number(p.amount_inr).toLocaleString('en-IN')}</td>
+          </tr>
+        `).join('');
+
+        document.querySelectorAll('[data-notify]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            const r = await fetch(`/api/owner/notify/${btn.dataset.notify}`, {
+              method: 'POST',
+              headers: { 'x-owner-pin': pin }
+            });
+            btn.textContent = r.ok ? 'Sent!' : 'Failed';
+          });
+        });
+      } catch (e) {
+        status.textContent = 'Failed to connect to backend.';
+      }
+    }
+
+    document.getElementById('btnLoad').addEventListener('click', loadDashboard);
+  </script>
+</body>
+</html>

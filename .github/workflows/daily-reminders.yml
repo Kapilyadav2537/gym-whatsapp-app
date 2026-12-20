@@ -1,0 +1,15 @@
+name: Daily Gym Due-Date Reminders
+
+on:
+  schedule:
+    - cron: '30 3 * * *' # Runs daily at 9:00 AM IST
+  workflow_dispatch:
+
+jobs:
+  trigger-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger reminder endpoint
+        run: |
+          curl -f -X POST "${{ secrets.APP_BASE_URL }}/api/cron/reminders" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
