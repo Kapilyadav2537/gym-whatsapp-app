@@ -4,7 +4,7 @@ create extension if not exists "pgcrypto";
 
 create table if not exists plans (
   id uuid primary key default gen_random_uuid(),
-  name text not null,
+  name text not null unique,
   duration_days integer not null check (duration_days > 0),
   price_inr integer not null check (price_inr > 0),
   perks text default '',
@@ -57,6 +57,6 @@ insert into plans (name, duration_days, price_inr, perks) values
   ('Quarterly Pro', 90, 3999, 'Gym + Group classes + 1 PT session'),
   ('Half-Yearly Elite', 180, 6999, 'All access + Steam & Diet plan'),
   ('Annual VIP', 365, 11999, 'All access + 4 PT sessions + Guest pass')
-on conflict do nothing;
+on conflict (name) do nothing;
 
 alter table members add column if not exists last_reminded_on date;

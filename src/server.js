@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "node:crypto";
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +26,13 @@ app.use((req, _res, next) => {
   console.log(req.method, req.originalUrl);
   next();
 });
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  }),
+);
 app.use(express.static(path.join(__dirname, "../public")));
 
 function addDaysISO(baseDateStr, days) {
@@ -36,12 +43,33 @@ function addDaysISO(baseDateStr, days) {
   return effectiveBase.toISOString().slice(0, 10);
 }
 
+// IST calendar date (YYYY-MM-DD), offset by N days from today
+function istDate(offsetDays = 0) {
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  ist.setUTCDate(ist.getUTCDate() + offsetDays);
+  return ist.toISOString().slice(0, 10);
+}
+
 function requireOwnerPin(req, res, next) {
   const expected = process.env.OWNER_PIN;
   if (!expected || req.headers["x-owner-pin"] !== expected) {
     return res.status(401).json({ error: "Invalid Owner PIN" });
   }
   next();
+}
+
+function verifyMetaSignature(req) {
+  const secret = process.env.META_APP_SECRET;
+  const header = req.headers["x-hub-signature-256"];
+  if (!secret || !header || !req.rawBody) return false;
+
+  const expected =
+    "sha256=" +
+    crypto.createHmac("sha256", secret).update(req.rawBody).digest("hex");
+
+  const a = Buffer.from(String(header));
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 app.get("/api/health", (_req, res) => {
@@ -69,6 +97,10 @@ app.get("/api/webhook/whatsapp", (req, res) => {
 
 // 2. Meta WhatsApp Incoming Messages Handler
 app.post("/api/webhook/whatsapp", async (req, res) => {
+  if (!verifyMetaSignature(req)) {
+    console.warn("Rejected WhatsApp webhook: bad or missing signature");
+    return res.sendStatus(401);
+  }
   res.sendStatus(200); // Acknowledge immediately to Meta
 
   try {
@@ -283,7 +315,7 @@ app.post("/api/webhook/razorpay", async (req, res) => {
         return res.json({ duplicate: true }); // already processed
       }
       console.error("Payment insert failed:", payErr.message);
-      return res.status(500).json({ error: "Server error" }); // Razorpay will retry
+      return res.status(500).json({ error: "Server error" });
     }
 
     // 2. Extend membership
@@ -326,13 +358,6 @@ app.post("/api/webhook/razorpay", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
-
-// IST calendar date (YYYY-MM-DD), offset by N days from today
-function istDate(offsetDays = 0) {
-  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-  ist.setUTCDate(ist.getUTCDate() + offsetDays);
-  return ist.toISOString().slice(0, 10);
-}
 
 // 4. Daily Due-Date Reminder Cron Endpoint
 app.post("/api/cron/reminders", async (req, res) => {
