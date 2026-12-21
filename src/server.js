@@ -37,9 +37,8 @@ function addDaysISO(baseDateStr, days) {
 }
 
 function requireOwnerPin(req, res, next) {
-  const expected = process.env.OWNER_PIN || "1234";
-  const provided = req.headers["x-owner-pin"];
-  if (provided !== expected) {
+  const expected = process.env.OWNER_PIN;
+  if (!expected || req.headers["x-owner-pin"] !== expected) {
     return res.status(401).json({ error: "Invalid Owner PIN" });
   }
   next();
@@ -263,14 +262,39 @@ app.post("/api/webhook/razorpay", async (req, res) => {
       .single();
     if (!member || !plan) return res.json({ not_found: true });
 
-    const todayStr = new Date().toISOString().slice(0, 10);
+    if (!pay?.id) {
+      console.error("Razorpay event without payment id", pl?.id);
+      return res.json({ missing_payment_id: true });
+    }
+
+    // 1. Claim the payment first. The unique razorpay_payment_id blocks duplicates.
+    const { error: payErr } = await supabase.from("payments").insert({
+      razorpay_payment_id: pay.id,
+      razorpay_link_id: pl?.id || null,
+      member_id: member.id,
+      plan_id: plan.id,
+      amount_inr: Math.round((pay.amount || plan.price_inr * 100) / 100),
+      method: pay.method?.toUpperCase() || "UPI",
+      status: "paid",
+    });
+
+    if (payErr) {
+      if (payErr.code === "23505") {
+        return res.json({ duplicate: true }); // already processed
+      }
+      console.error("Payment insert failed:", payErr.message);
+      return res.status(500).json({ error: "Server error" }); // Razorpay will retry
+    }
+
+    // 2. Extend membership
+    const todayStr = istDate(0);
     const newStart =
       member.end_date && member.end_date >= todayStr
         ? member.start_date
         : todayStr;
     const newEnd = addDaysISO(member.end_date, plan.duration_days);
 
-    await supabase
+    const { error: updErr } = await supabase
       .from("members")
       .update({
         plan_id: plan.id,
@@ -281,15 +305,15 @@ app.post("/api/webhook/razorpay", async (req, res) => {
       })
       .eq("id", member.id);
 
-    await supabase.from("payments").insert({
-      razorpay_payment_id: pay?.id || null,
-      razorpay_link_id: pl?.id || null,
-      member_id: member.id,
-      plan_id: plan.id,
-      amount_inr: Math.round((pay?.amount || plan.price_inr * 100) / 100),
-      method: pay?.method?.toUpperCase() || "UPI",
-      status: "paid",
-    });
+    if (updErr) {
+      // Undo the claim so Razorpay's retry can process it properly
+      await supabase
+        .from("payments")
+        .delete()
+        .eq("razorpay_payment_id", pay.id);
+      console.error("Member update failed:", updErr.message);
+      return res.status(500).json({ error: "Server error" });
+    }
 
     await sendText(
       member.phone,
