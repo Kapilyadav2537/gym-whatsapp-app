@@ -1,9 +1,51 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Privacy Policy</title>
-<meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="font-family:sans-serif;max-width:700px;margin:40px auto;padding:0 16px">
-<h1>Privacy Policy</h1>
-<p>IronPulse Fitness collects members' names and phone numbers only to send membership reminders, payment links and receipts via WhatsApp.</p>
-<p>Data is stored securely, is never sold, and is not shared with third parties except the payment and messaging providers needed to deliver the service.</p>
-<p>To request deletion of your data, contact: ka2537ya@proton.me </p>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Privacy Policy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; max-width: 720px; margin: 48px auto; padding: 0 20px; color: #1e293b; line-height: 1.65; }
+    h1 { font-size: 1.75rem; margin-bottom: 0.25rem; }
+    .meta { color: #64748b; font-size: 0.875rem; margin-bottom: 2rem; }
+    h2 { font-size: 1.1rem; margin-top: 1.75rem; }
+  </style>
+</head>
+<body>
+  <h1>Privacy Policy</h1>
+  <p class="meta" id="bizMeta">Effective Date: 2026</p>
+
+  <p><strong id="bizName">IronPulse Fitness</strong> collects customers' names, phone numbers, and optional batch/room/plan preferences solely to deliver account reminders, payment links, and payment receipts via WhatsApp.</p>
+
+  <h2>1. How We Use Your Data</h2>
+  <ul>
+    <li>Send interactive WhatsApp menus when you message us.</li>
+    <li>Generate secure payment links and confirm completed payments.</li>
+    <li>Send automated expiry/due-date reminders before and around renewal dates.</li>
+  </ul>
+
+  <h2>2. Data Sharing & Security</h2>
+  <p>Data is stored securely in PostgreSQL and is never sold or rented. It is shared only with the messaging (Meta WhatsApp Cloud API) and payment (Razorpay) providers required to deliver the service.</p>
+
+  <h2>3. Opt-Out & Data Deletion</h2>
+  <p>You can pause automated renewal reminders at any time by replying <strong>STOP</strong> or <strong>Cancel</strong> on WhatsApp. To request complete deletion of your data, contact: <a id="contactEmail" href="mailto:ka2537ya@proton.me">ka2537ya@proton.me</a>.</p>
+
+  <script>
+    fetch('/api/config')
+      .then((r) => r.json())
+      .then((cfg) => {
+        if (cfg.businessName) {
+          document.title = `Privacy Policy — ${cfg.businessName}`;
+          document.getElementById('bizName').textContent = cfg.businessName;
+          document.getElementById('bizMeta').textContent = `${cfg.businessName} · Updated ${new Date().getFullYear()}`;
+        }
+        if (cfg.email) {
+          const a = document.getElementById('contactEmail');
+          a.textContent = cfg.email;
+          a.href = `mailto:${cfg.email}`;
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

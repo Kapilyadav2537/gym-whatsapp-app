@@ -3,118 +3,1220 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gym Owner Dashboard</title>
+  <title>Owner Dashboard — WhatsApp Revenue Automation</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --brand: #4f46e5;
+      --brand-dark: #4338ca;
+      --brand-soft: #eef2ff;
+      --accent: #10b981;
+    }
+    .bg-brand { background-color: var(--brand); }
+    .bg-brand:hover { background-color: var(--brand-dark); }
+    .bg-brand-soft { background-color: var(--brand-soft); }
+    .text-brand { color: var(--brand); }
+    .border-brand { border-color: var(--brand); }
+    .ring-brand:focus { --tw-ring-color: var(--brand); }
+    .nav-item.active {
+      background-color: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 600;
+    }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen">
-  <header class="bg-white border-b border-slate-200 px-6 h-16 flex items-center justify-between">
-    <h1 class="text-lg font-bold">Gym Owner Dashboard</h1>
-    <div class="flex items-center gap-2">
-      <input id="pinInput" type="password" placeholder="Owner PIN" class="border border-slate-200 rounded-lg px-3 py-1.5 text-sm w-32" />
-      <button id="btnLoad" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-indigo-700">Load Data</button>
-    </div>
-  </header>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
 
-  <main class="max-w-6xl mx-auto p-6 space-y-6">
-    <div id="statusMsg" class="text-sm text-slate-500">Enter your Owner PIN to load live members and payments from Supabase.</div>
-    <div id="dashboardRoot" class="hidden space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="kpiCards"></div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-5">
-        <h2 class="text-base font-bold mb-4">Members</h2>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead>
-              <tr class="border-b text-xs uppercase text-slate-500">
-                <th class="py-2">Name</th>
-                <th class="py-2">Phone</th>
-                <th class="py-2">Plan</th>
-                <th class="py-2">Expiry</th>
-                <th class="py-2 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody id="membersBody" class="divide-y"></tbody>
-          </table>
+  <!-- Toast Container -->
+  <div id="toastWrap" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- PIN Lock Screen -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 space-y-6">
+      <div class="flex items-center gap-3">
+        <div id="loginLogo" class="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center text-xl font-bold shadow-lg">
+          I
+        </div>
+        <div>
+          <h1 id="loginBizName" class="text-xl font-bold text-slate-900 leading-tight">IronPulse Fitness</h1>
+          <p id="loginSubtitle" class="text-xs font-medium text-slate-500">WhatsApp Automation Suite</p>
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-5">
-        <h2 class="text-base font-bold mb-4">Recent Payments</h2>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead>
-              <tr class="border-b text-xs uppercase text-slate-500">
-                <th class="py-2">Member</th>
-                <th class="py-2">Plan</th>
-                <th class="py-2">Method</th>
-                <th class="py-2">Amount</th>
-              </tr>
-            </thead>
-            <tbody id="paymentsBody" class="divide-y"></tbody>
-          </table>
+      <p id="loginTagline" class="text-sm text-slate-600 leading-relaxed">
+        Manage renewals, send instant Razorpay UPI links on WhatsApp, and track cash & online collections from one screen.
+      </p>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="pinInput" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Owner Access PIN</label>
+          <div class="relative">
+            <input
+              id="pinInput"
+              type="password"
+              inputmode="text"
+              autocomplete="current-password"
+              placeholder="Enter your PIN"
+              required
+              class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 ring-brand pr-16"
+            />
+            <button type="button" id="togglePinVis" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 hover:text-slate-700">
+              Show
+            </button>
+          </div>
         </div>
+        <div id="loginError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+        <button id="btnLogin" type="submit" class="w-full bg-brand text-white font-semibold py-3 rounded-xl text-sm shadow-sm transition">
+          Open Dashboard
+        </button>
+      </form>
+
+      <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+        <a href="/site.html" target="_blank" class="hover:text-slate-700 font-medium">View Public Mini-Site ↗</a>
+        <a href="/privacy.html" target="_blank" class="hover:text-slate-700">Privacy Policy</a>
       </div>
     </div>
-  </main>
+  </div>
+
+  <!-- Authenticated App Shell -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar (Desktop) / Top Nav (Mobile) -->
+    <aside class="bg-white border-b lg:border-b-0 lg:border-r border-slate-200 lg:w-64 lg:min-h-screen flex flex-col justify-between shrink-0">
+      <div>
+        <div class="p-4 lg:p-5 flex items-center justify-between border-b border-slate-100">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="sideLogo" class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center font-bold text-sm shrink-0">I</div>
+            <div class="min-w-0">
+              <p id="sideBizName" class="text-sm font-bold text-slate-900 truncate">IronPulse Fitness</p>
+              <p id="sideVariantLabel" class="text-[11px] font-medium text-slate-500 truncate">Gym & Fitness</p>
+            </div>
+          </div>
+          <button id="btnLogoutMobile" class="lg:hidden text-xs font-semibold text-slate-500 border border-slate-200 rounded-lg px-2.5 py-1">Lock</button>
+        </div>
+
+        <nav class="p-2 lg:p-3 flex lg:flex-col gap-1 overflow-x-auto">
+          <button data-tab="overview" class="nav-item active flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+            <span>📊</span> <span>Overview</span>
+          </button>
+          <button data-tab="members" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+            <span>👥</span> <span id="navMembersLabel">Members</span>
+          </button>
+          <button data-tab="payments" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+            <span>💳</span> <span>Payments</span>
+          </button>
+          <button data-tab="plans" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+            <span>🏷️</span> <span id="navPlansLabel">Plans</span>
+          </button>
+          <button data-tab="logs" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+            <span>💬</span> <span>WhatsApp Logs</span>
+          </button>
+          <button data-tab="settings" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+            <span>⚙️</span> <span>Settings & Variants</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="hidden lg:block p-4 border-t border-slate-100 space-y-2">
+        <a href="/site.html" target="_blank" class="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl py-2 transition">
+          <span>🌐</span> Public Mini-Site ↗
+        </a>
+        <button id="btnLogout" class="w-full text-xs font-semibold text-slate-500 hover:text-rose-600 py-1.5 transition">
+          Lock Dashboard
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="pageTitle" class="text-xl sm:text-2xl font-bold text-slate-900">Overview</h2>
+          <p id="pageSub" class="text-xs sm:text-sm text-slate-500">Live snapshot synced with Supabase & WhatsApp Cloud API</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnRefresh" class="px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+            ↻ Refresh
+          </button>
+          <button id="btnQuickRemindDue" class="px-3.5 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition">
+            ⚡ Remind Due (3d)
+          </button>
+          <button id="btnQuickAddMember" class="px-3.5 py-2 text-xs font-semibold bg-brand text-white rounded-xl transition">
+            + Add <span id="quickAddTerm">Member</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB: OVERVIEW -->
+      <section id="tab-overview" class="space-y-6">
+        <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Action Queue -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Follow-up Queue</h3>
+                <p class="text-xs text-slate-500">Expired or expiring in the next 7 days</p>
+              </div>
+              <button data-goto="members" class="text-xs font-semibold text-brand hover:underline">View all →</button>
+            </div>
+            <div id="dueQueueList" class="divide-y divide-slate-100"></div>
+          </div>
+
+          <!-- Revenue Mix -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Collection Breakdown</h3>
+              <p class="text-xs text-slate-500">Online links vs Cash / Direct UPI</p>
+            </div>
+            <div id="collectionMix" class="space-y-4"></div>
+
+            <div class="pt-4 border-t border-slate-100 space-y-2">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Quick Exports</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnExportMembersTop" class="text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 px-3">⬇ Members CSV</button>
+                <button id="btnExportPaymentsTop" class="text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 px-3">⬇ Payments CSV</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MEMBERS -->
+      <section id="tab-members" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div class="flex flex-1 gap-2 flex-wrap">
+            <input id="memberSearch" type="search" placeholder="Search name, phone, or batch..." class="flex-1 min-w-[200px] border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            <select id="memberFilter" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 ring-brand">
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="expiring">Expiring (≤7d)</option>
+              <option value="expired">Expired</option>
+              <option value="no_plan">No Plan</option>
+              <option value="cancelled">Paused / Cancelled</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button id="btnExportMembers" class="px-3 py-2 text-xs font-semibold border border-slate-200 rounded-xl hover:bg-slate-50">⬇ CSV</button>
+            <button id="btnAddMember" class="px-3.5 py-2 text-xs font-semibold bg-brand text-white rounded-xl">+ Add</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200">
+                <tr class="text-[11px] uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4 font-semibold">Name & Contact</th>
+                  <th id="colCustomField" class="py-3 px-4 font-semibold">Batch / Trainer</th>
+                  <th id="colPlan" class="py-3 px-4 font-semibold">Plan</th>
+                  <th id="colExpiry" class="py-3 px-4 font-semibold">Expiry</th>
+                  <th class="py-3 px-4 font-semibold">Status</th>
+                  <th class="py-3 px-4 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="membersTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="membersEmpty" class="hidden p-10 text-center text-sm text-slate-400">No records match your filter.</div>
+        </div>
+      </section>
+
+      <!-- TAB: PAYMENTS -->
+      <section id="tab-payments" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div class="flex flex-1 gap-2 flex-wrap">
+            <input id="paymentSearch" type="search" placeholder="Search payer, plan, or reference ID..." class="flex-1 min-w-[200px] border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            <select id="paymentMethodFilter" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="all">All Methods</option>
+              <option value="UPI">UPI</option>
+              <option value="CASH">Cash</option>
+              <option value="DIRECT_UPI">Direct UPI</option>
+              <option value="CARD">Card</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button id="btnExportPayments" class="px-3 py-2 text-xs font-semibold border border-slate-200 rounded-xl hover:bg-slate-50">⬇ CSV</button>
+            <button id="btnOpenManualPay" class="px-3.5 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">+ Record Cash / UPI</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200">
+                <tr class="text-[11px] uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4 font-semibold">Date</th>
+                  <th class="py-3 px-4 font-semibold">Payer</th>
+                  <th class="py-3 px-4 font-semibold">Plan</th>
+                  <th class="py-3 px-4 font-semibold">Method</th>
+                  <th class="py-3 px-4 font-semibold">Reference</th>
+                  <th class="py-3 px-4 font-semibold text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="paymentsEmpty" class="hidden p-10 text-center text-sm text-slate-400">No payments recorded yet.</div>
+        </div>
+      </section>
+
+      <!-- TAB: PLANS -->
+      <section id="tab-plans" class="hidden space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <p class="text-sm text-slate-500">Configure active packages shown in the WhatsApp interactive menu and public mini-site.</p>
+          <div class="flex gap-2">
+            <button id="btnSeedPlans" class="px-3 py-2 text-xs font-semibold border border-slate-200 bg-white rounded-xl hover:bg-slate-50">✨ Seed Variant Defaults</button>
+            <button id="btnAddPlan" class="px-3.5 py-2 text-xs font-semibold bg-brand text-white rounded-xl">+ New Plan</button>
+          </div>
+        </div>
+        <div id="plansGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB: LOGS -->
+      <section id="tab-logs" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Recent WhatsApp Activity</h3>
+              <p class="text-xs text-slate-500">Last 100 inbound & outbound bot messages</p>
+            </div>
+          </div>
+          <div id="logsList" class="divide-y divide-slate-100 max-h-[650px] overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS & VARIANTS -->
+      <section id="tab-settings" class="hidden space-y-6">
+        <!-- Industry Variant Picker -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Industry Variant Presets</h3>
+            <p class="text-xs text-slate-500">Switch the entire product (branding, terminology, WhatsApp bot menus, reminder template & default plans) for any business type.</p>
+          </div>
+          <div id="variantCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Business Profile Form -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <h3 class="text-base font-bold text-slate-900">Business Profile & Reminder Rules</h3>
+          <form id="settingsForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="hidden" id="setType" />
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Business Name</label>
+              <input id="setBizName" type="text" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Contact Phone</label>
+              <input id="setPhone" type="text" placeholder="+91 98XXXXXXXX" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Public WhatsApp Number (for Mini-Site CTA)</label>
+              <input id="setWaNum" type="text" placeholder="9198XXXXXXXX" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Support / Privacy Email</label>
+              <input id="setEmail" type="email" placeholder="owner@business.com" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Address / Locality</label>
+              <input id="setAddress" type="text" placeholder="MG Road, Palam, New Delhi" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Operating Hours</label>
+              <input id="setHours" type="text" placeholder="Mon–Sat: 6:00 AM – 10:00 PM" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Google Maps Link</label>
+              <input id="setMaps" type="url" placeholder="https://maps.google.com/..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Reminder Offsets (days from expiry, comma-separated)</label>
+              <input id="setOffsets" type="text" placeholder="3, 0, -3" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ring-brand" />
+              <p class="text-[11px] text-slate-400 mt-1">Default <code>3, 0, -3</code> = 3 days before expiry, on due date, and 3 days after expiry.</p>
+            </div>
+            <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+              <button type="submit" class="px-5 py-2.5 text-sm font-semibold bg-brand text-white rounded-xl transition">Save Settings</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Meta Template & Webhook Reference -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Meta Utility Template Copy</h3>
+              <button id="btnCopyTemplate" class="text-xs font-semibold text-brand hover:underline">Copy</button>
+            </div>
+            <p class="text-xs text-slate-500">Template name: <code id="tplName" class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-700">gym_due_reminder</code></p>
+            <div id="tplBody" class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-xl p-3 leading-relaxed"></div>
+            <p class="text-[11px] text-slate-400">Variables: <code>{{1}}</code> Name · <code>{{2}}</code> Plan · <code>{{3}}</code> Due Date · <code>{{4}}</code> Razorpay Link</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Integration Endpoints</h3>
+            <div id="endpointsBox" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Add / Edit Member -->
+  <div id="memberModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="memberModalTitle" class="text-lg font-bold text-slate-900">Add Member</h3>
+        <button data-close="memberModal" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+      </div>
+      <form id="memberForm" class="space-y-3.5">
+        <input type="hidden" id="mId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+            <input id="mName" type="text" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp Phone *</label>
+            <input id="mPhone" type="text" required placeholder="98XXXXXXXX" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="mPlanLabel" class="block text-xs font-semibold text-slate-600 mb-1">Plan</label>
+            <select id="mPlan" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label id="mCustomLabel" class="block text-xs font-semibold text-slate-600 mb-1">Batch / Trainer</label>
+            <input id="mCustom" type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Start Date</label>
+            <input id="mStart" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label id="mEndLabel" class="block text-xs font-semibold text-slate-600 mb-1">Expiry Date</label>
+            <input id="mEnd" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notes</label>
+          <input id="mNotes" type="text" placeholder="Optional notes..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600">
+          <input id="mCancelled" type="checkbox" class="rounded" />
+          Pause automated WhatsApp renewal reminders
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close="memberModal" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold bg-brand text-white rounded-xl">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Record Manual Payment -->
+  <div id="payModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Record Cash / Direct UPI</h3>
+        <button data-close="payModal" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+      </div>
+      <form id="payForm" class="space-y-3.5">
+        <div>
+          <label id="payMemberLabel" class="block text-xs font-semibold text-slate-600 mb-1">Member *</label>
+          <select id="payMember" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label id="payPlanLabel" class="block text-xs font-semibold text-slate-600 mb-1">Plan *</label>
+          <select id="payPlan" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (₹) *</label>
+            <input id="payAmount" type="number" min="1" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Method</label>
+            <select id="payMethod" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="CASH">Cash</option>
+              <option value="DIRECT_UPI">Direct UPI QR</option>
+              <option value="CARD">Card / POS</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Note</label>
+          <input id="payNotes" type="text" placeholder="e.g. Received at reception" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600">
+          <input id="payReceipt" type="checkbox" checked class="rounded" />
+          Send instant WhatsApp payment receipt & extend expiry
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close="payModal" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Plan -->
+  <div id="planModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="planModalTitle" class="text-lg font-bold text-slate-900">New Plan</h3>
+        <button data-close="planModal" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+      </div>
+      <form id="planForm" class="space-y-3.5">
+        <input type="hidden" id="pId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Plan Name *</label>
+          <input id="pName" type="text" required placeholder="e.g. Monthly Basic" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Duration (days) *</label>
+            <input id="pDuration" type="number" min="1" required placeholder="30" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Price (₹) *</label>
+            <input id="pPrice" type="number" min="1" required placeholder="1499" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Perks / Description</label>
+          <input id="pPerks" type="text" placeholder="Short summary shown on mini-site" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600">
+          <input id="pActive" type="checkbox" checked class="rounded" />
+          Active (visible in WhatsApp menu & mini-site)
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close="planModal" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold bg-brand text-white rounded-xl">Save Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script>
-    async function loadDashboard() {
-      const pin = document.getElementById('pinInput').value.trim();
-      const status = document.getElementById('statusMsg');
-      try {
-        const res = await fetch('/api/owner/dashboard', { headers: { 'x-owner-pin': pin } });
-        if (!res.ok) {
-          status.textContent = 'Invalid PIN or server error.';
-          return;
-        }
-        const data = await res.json();
-        status.classList.add('hidden');
-        document.getElementById('dashboardRoot').classList.remove('hidden');
+    const state = {
+      pin: sessionStorage.getItem('owner_pin') || '',
+      config: null,
+      data: null,
+      tab: 'overview',
+    };
 
-        const rev = data.payments.reduce((s, p) => s + Number(p.amount_inr || 0), 0);
-        document.getElementById('kpiCards').innerHTML = `
-          <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">Total Members</p><p class="text-2xl font-bold">${data.members.length}</p></div>
-          <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">Total Revenue</p><p class="text-2xl font-bold">₹${rev.toLocaleString('en-IN')}</p></div>
-          <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">Active Plans</p><p class="text-2xl font-bold">${data.plans.length}</p></div>
-        `;
+    const $ = (id) => document.getElementById(id);
 
-        document.getElementById('membersBody').innerHTML = data.members.map(m => `
-          <tr>
-            <td class="py-2.5 font-medium">${m.name}</td>
-            <td class="py-2.5 text-slate-500">+${m.phone}</td>
-            <td class="py-2.5">${m.plans?.name || '—'}</td>
-            <td class="py-2.5">${m.end_date || '—'}</td>
-            <td class="py-2.5 text-right">
-              <button data-notify="${m.id}" class="px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100">Notify</button>
-            </td>
-          </tr>
-        `).join('');
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
-        document.getElementById('paymentsBody').innerHTML = data.payments.map(p => `
-          <tr>
-            <td class="py-2.5 font-medium">${p.members?.name || 'Member'}</td>
-            <td class="py-2.5">${p.plans?.name || '—'}</td>
-            <td class="py-2.5 text-slate-500">${p.method}</td>
-            <td class="py-2.5 font-semibold text-emerald-700">₹${Number(p.amount_inr).toLocaleString('en-IN')}</td>
-          </tr>
-        `).join('');
+    function inr(n) {
+      return '₹' + Number(n || 0).toLocaleString('en-IN');
+    }
 
-        document.querySelectorAll('[data-notify]').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            btn.disabled = true;
-            btn.textContent = 'Sending...';
-            const r = await fetch(`/api/owner/notify/${btn.dataset.notify}`, {
-              method: 'POST',
-              headers: { 'x-owner-pin': pin }
-            });
-            btn.textContent = r.ok ? 'Sent!' : 'Failed';
-          });
-        });
-      } catch (e) {
-        status.textContent = 'Failed to connect to backend.';
+    function toast(msg, type = 'success') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white',
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold transition opacity-100`;
+      el.textContent = msg;
+      $('toastWrap').appendChild(el);
+      setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 250); }, 3200);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-owner-pin': state.pin,
+          ...(opts.headers || {}),
+        },
+      });
+      if (res.status === 401) {
+        sessionStorage.removeItem('owner_pin');
+        state.pin = '';
+        showLogin('Invalid or expired Owner PIN.');
+        throw new Error('Unauthorized');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function applyTheme(cfg) {
+      state.config = cfg;
+      const v = cfg.vertical;
+      const root = document.documentElement.style;
+      root.setProperty('--brand', v.theme.primary);
+      root.setProperty('--brand-dark', v.theme.primaryDark);
+      root.setProperty('--brand-soft', v.theme.softBg);
+      root.setProperty('--accent', v.theme.accent);
+
+      document.title = `${cfg.businessName} — ${v.terms.dashboardTitle}`;
+      const initial = (cfg.businessName || v.productName || 'B')[0].toUpperCase();
+      $('loginLogo').textContent = initial;
+      $('sideLogo').textContent = initial;
+      $('loginBizName').textContent = cfg.businessName;
+      $('sideBizName').textContent = cfg.businessName;
+      $('loginSubtitle').textContent = `${v.productName} · ${v.label}`;
+      $('sideVariantLabel').textContent = v.shortLabel;
+      $('loginTagline').textContent = v.tagline;
+
+      $('navMembersLabel').textContent = v.terms.members;
+      $('navPlansLabel').textContent = v.terms.plans;
+      $('quickAddTerm').textContent = v.terms.member;
+      $('colCustomField').textContent = v.terms.customField;
+      $('colPlan').textContent = v.terms.plan;
+      $('colExpiry').textContent = v.terms.expiry;
+      $('mPlanLabel').textContent = v.terms.plan;
+      $('mCustomLabel').textContent = v.terms.customField;
+      $('mCustom').placeholder = v.terms.customFieldPlaceholder;
+      $('mEndLabel').textContent = v.terms.expiry;
+      $('payMemberLabel').textContent = `${v.terms.member} *`;
+      $('payPlanLabel').textContent = `${v.terms.plan} *`;
+      $('memberSearch').placeholder = `Search ${v.terms.member.toLowerCase()}, phone, or ${v.terms.customField.toLowerCase()}...`;
+    }
+
+    function showLogin(errMsg = '') {
+      $('loginScreen').classList.remove('hidden');
+      $('appShell').classList.add('hidden');
+      if (errMsg) {
+        $('loginError').textContent = errMsg;
+        $('loginError').classList.remove('hidden');
+      } else {
+        $('loginError').classList.add('hidden');
       }
     }
 
-    document.getElementById('btnLoad').addEventListener('click', loadDashboard);
+    function memberStatus(m) {
+      const today = state.data?.todayIST || new Date().toISOString().slice(0, 10);
+      if (m.cancelled) return { key: 'cancelled', label: 'Paused', cls: 'bg-slate-100 text-slate-600' };
+      if (!m.plan_id || !m.end_date) return { key: 'no_plan', label: 'No Plan', cls: 'bg-amber-50 text-amber-700' };
+      if (m.end_date < today) return { key: 'expired', label: 'Expired', cls: 'bg-rose-50 text-rose-700' };
+      const diffDays = Math.ceil((new Date(m.end_date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 86400000);
+      if (diffDays === 0) return { key: 'expiring', label: 'Due Today', cls: 'bg-orange-100 text-orange-800' };
+      if (diffDays <= 7) return { key: 'expiring', label: `Due in ${diffDays}d`, cls: 'bg-amber-100 text-amber-800' };
+      return { key: 'active', label: 'Active', cls: 'bg-emerald-50 text-emerald-700' };
+    }
+
+    async function loadPublicConfig() {
+      try {
+        const res = await fetch('/api/config');
+        if (res.ok) applyTheme(await res.json());
+      } catch {}
+    }
+
+    async function loadDashboard() {
+      const data = await api('/api/owner/dashboard');
+      state.data = data;
+      if (data.config) applyTheme(data.config);
+      $('loginScreen').classList.add('hidden');
+      $('appShell').classList.remove('hidden');
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      ['overview', 'members', 'payments', 'plans', 'logs', 'settings'].forEach((t) => {
+        $(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      const terms = state.config?.vertical?.terms || {};
+      const titles = {
+        overview: 'Overview',
+        members: terms.members || 'Members',
+        payments: 'Payments Ledger',
+        plans: terms.plans || 'Plans',
+        logs: 'WhatsApp Logs',
+        settings: 'Settings & Industry Variants',
+      };
+      $('pageTitle').textContent = titles[tab] || 'Dashboard';
+    }
+
+    function renderAll() {
+      if (!state.data) return;
+      renderOverview();
+      renderMembers();
+      renderPayments();
+      renderPlans();
+      renderLogs();
+      renderSettings();
+    }
+
+    function renderOverview() {
+      const { stats, members } = state.data;
+      const v = state.config.vertical;
+      $('kpiGrid').innerHTML = `
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <p class="text-xs font-medium text-slate-500">Active ${esc(v.terms.members)}</p>
+          <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">${stats.activeMembers}</p>
+          <p class="text-[11px] text-slate-400 mt-1">of ${stats.totalMembers} total records</p>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <p class="text-xs font-medium text-slate-500">Collected This Month</p>
+          <p class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1">${inr(stats.monthRevenue)}</p>
+          <p class="text-[11px] text-slate-400 mt-1">All-time: ${inr(stats.totalRevenue)}</p>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <p class="text-xs font-medium text-slate-500">Expiring (≤7 Days)</p>
+          <p class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">${stats.expiringSoon}</p>
+          <p class="text-[11px] text-slate-400 mt-1">${stats.dueToday} due today</p>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <p class="text-xs font-medium text-slate-500">Expired / Overdue</p>
+          <p class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">${stats.expiredMembers}</p>
+          <p class="text-[11px] text-slate-400 mt-1">${stats.remindersSent} reminders sent</p>
+        </div>
+      `;
+
+      const queue = members
+        .filter((m) => {
+          const st = memberStatus(m);
+          return st.key === 'expired' || st.key === 'expiring';
+        })
+        .sort((a, b) => (a.end_date || '').localeCompare(b.end_date || ''))
+        .slice(0, 8);
+
+      $('dueQueueList').innerHTML = queue.length
+        ? queue.map((m) => {
+            const st = memberStatus(m);
+            return `
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900 truncate">${esc(m.name)}</p>
+                  <p class="text-xs text-slate-500 truncate">${esc(m.plans?.name || 'No plan')} · Due ${esc(m.end_date || '—')}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${st.cls}">${esc(st.label)}</span>
+                  <button data-notify="${esc(m.id)}" class="px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100">Notify</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<p class="py-8 text-center text-sm text-slate-400">All caught up! No overdue or expiring ${esc(v.terms.members.toLowerCase())} right now.</p>`;
+
+      const total = Math.max(stats.onlinePayments + stats.cashPayments, 1);
+      const onlinePct = Math.round((stats.onlinePayments / total) * 100);
+      const cashPct = Math.round((stats.cashPayments / total) * 100);
+      $('collectionMix').innerHTML = `
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600">Online (Razorpay UPI/Card)</span>
+            <span class="font-bold text-slate-900">${inr(stats.onlinePayments)} (${onlinePct}%)</span>
+          </div>
+          <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-brand rounded-full" style="width:${onlinePct}%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600">Cash / Direct UPI</span>
+            <span class="font-bold text-slate-900">${inr(stats.cashPayments)} (${cashPct}%)</span>
+          </div>
+          <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500 rounded-full" style="width:${cashPct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMembers() {
+      const q = $('memberSearch').value.trim().toLowerCase();
+      const filter = $('memberFilter').value;
+      const rows = (state.data.members || []).filter((m) => {
+        const st = memberStatus(m);
+        if (filter !== 'all' && st.key !== filter) return false;
+        if (!q) return true;
+        return [m.name, m.phone, m.custom_field, m.plans?.name, m.notes]
+          .some((v) => String(v || '').toLowerCase().includes(q));
+      });
+
+      $('membersEmpty').classList.toggle('hidden', rows.length > 0);
+      $('membersTableBody').innerHTML = rows.map((m) => {
+        const st = memberStatus(m);
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-4">
+              <p class="font-semibold text-slate-900">${esc(m.name)}</p>
+              <p class="text-xs text-slate-500">+${esc(m.phone)}</p>
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-600">${esc(m.custom_field || '—')}</td>
+            <td class="py-3 px-4">
+              <p class="font-medium text-slate-800">${esc(m.plans?.name || '—')}</p>
+              ${m.plans?.price_inr ? `<p class="text-[11px] text-slate-400">${inr(m.plans.price_inr)}</p>` : ''}
+            </td>
+            <td class="py-3 px-4 text-xs font-medium text-slate-700">${esc(m.end_date || '—')}</td>
+            <td class="py-3 px-4">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${st.cls}">${esc(st.label)}</span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              ${m.plan_id ? `<button data-notify="${esc(m.id)}" class="px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100">Notify</button>` : ''}
+              <button data-pay="${esc(m.id)}" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">Pay</button>
+              <button data-edit-member="${esc(m.id)}" class="px-2.5 py-1 text-xs font-semibold bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100">Edit</button>
+              <button data-del-member="${esc(m.id)}" class="px-2 py-1 text-xs font-semibold text-rose-500 hover:bg-rose-50 rounded-lg" title="Delete">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPayments() {
+      const q = $('paymentSearch').value.trim().toLowerCase();
+      const method = $('paymentMethodFilter').value;
+      const rows = (state.data.payments || []).filter((p) => {
+        if (method !== 'all' && String(p.method || '').toUpperCase() !== method) return false;
+        if (!q) return true;
+        return [p.members?.name, p.members?.phone, p.plans?.name, p.razorpay_payment_id, p.notes]
+          .some((v) => String(v || '').toLowerCase().includes(q));
+      });
+
+      $('paymentsEmpty').classList.toggle('hidden', rows.length > 0);
+      $('paymentsTableBody').innerHTML = rows.map((p) => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="py-3 px-4 text-xs text-slate-500">${esc((p.paid_at || '').slice(0, 10))}</td>
+          <td class="py-3 px-4">
+            <p class="font-semibold text-slate-900">${esc(p.members?.name || 'Member')}</p>
+            <p class="text-[11px] text-slate-400">${p.members?.phone ? '+' + esc(p.members.phone) : ''}</p>
+          </td>
+          <td class="py-3 px-4 text-sm text-slate-700">${esc(p.plans?.name || '—')}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">${esc(p.method || 'UPI')}</span>
+          </td>
+          <td class="py-3 px-4 text-xs font-mono text-slate-400">${esc((p.razorpay_payment_id || '').slice(0, 18))}</td>
+          <td class="py-3 px-4 text-right font-bold text-emerald-700">${inr(p.amount_inr)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPlans() {
+      const plans = state.data.plans || [];
+      $('plansGrid').innerHTML = plans.map((p) => `
+        <div class="bg-white rounded-2xl border ${p.active ? 'border-slate-200' : 'border-dashed border-slate-300 opacity-70'} p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-base font-bold text-slate-900">${esc(p.name)}</h4>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${p.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${p.active ? 'Active' : 'Hidden'}</span>
+            </div>
+            <p class="text-2xl font-bold text-brand">${inr(p.price_inr)} <span class="text-xs font-medium text-slate-500">/ ${esc(p.duration_days)} days</span></p>
+            <p class="text-xs text-slate-500">${esc(p.perks || 'No perks added yet.')}</p>
+          </div>
+          <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
+            <button data-edit-plan="${esc(p.id)}" class="flex-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl py-2">Edit</button>
+            <button data-toggle-plan="${esc(p.id)}" data-active="${p.active}" class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50">${p.active ? 'Hide' : 'Show'}</button>
+            <button data-del-plan="${esc(p.id)}" class="text-xs font-semibold px-2.5 py-2 rounded-xl text-rose-500 hover:bg-rose-50" title="Delete">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderLogs() {
+      const logs = state.data.logs || [];
+      $('logsList').innerHTML = logs.length
+        ? logs.map((l) => {
+            const out = l.direction === 'outbound';
+            return `
+              <div class="p-4 flex items-start gap-3">
+                <span class="mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${out ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">${out ? 'OUT' : 'IN'}</span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-semibold text-slate-800">${esc(l.members?.name || 'Unknown')} <span class="font-normal text-slate-400">· ${esc(l.message_type)}</span></p>
+                    <p class="text-[11px] text-slate-400">${esc((l.created_at || '').replace('T', ' ').slice(0, 16))}</p>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1 whitespace-pre-wrap break-words">${esc(l.body)}</p>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<p class="p-10 text-center text-sm text-slate-400">No WhatsApp messages logged yet.</p>';
+    }
+
+    function renderSettings() {
+      const s = state.data.settings;
+      const cfg = state.config;
+      $('setType').value = s.business_type;
+      $('setBizName').value = s.business_name;
+      $('setPhone').value = s.phone || '';
+      $('setWaNum').value = s.whatsapp_number || '';
+      $('setEmail').value = s.email || '';
+      $('setAddress').value = s.address || '';
+      $('setHours').value = s.hours || '';
+      $('setMaps').value = s.maps_url || '';
+      $('setOffsets').value = (s.reminder_offsets || [3, 0, -3]).join(', ');
+
+      $('variantCards').innerHTML = (cfg.availableVerticals || []).map((v) => {
+        const selected = v.id === s.business_type;
+        return `
+          <button type="button" data-select-variant="${esc(v.id)}" class="text-left p-4 rounded-2xl border-2 transition ${selected ? 'border-brand bg-brand-soft' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-sm font-bold text-slate-900">${esc(v.productName)}</span>
+              <span class="w-3 h-3 rounded-full" style="background:${esc(v.theme.primary)}"></span>
+            </div>
+            <p class="text-xs font-semibold text-slate-600">${esc(v.label)}</p>
+            <p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${esc(v.tagline)}</p>
+            ${selected ? '<p class="text-[11px] font-bold text-brand mt-2">✓ Active Variant</p>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      $('tplName').textContent = cfg.vertical.reminderTemplateName;
+      $('tplBody').textContent = cfg.vertical.reminderTemplateCopy;
+
+      const base = window.location.origin;
+      const endpoints = [
+        { label: 'Meta WhatsApp Webhook', url: `${base}/api/webhook/whatsapp` },
+        { label: 'Razorpay Payment Webhook', url: `${base}/api/webhook/razorpay` },
+        { label: 'Daily Cron Reminder Endpoint', url: `${base}/api/cron/reminders` },
+        { label: 'Public Mini-Site (Lead Magnet)', url: `${base}/site.html` },
+        { label: 'Meta Privacy Policy URL', url: `${base}/privacy.html` },
+      ];
+      $('endpointsBox').innerHTML = endpoints.map((e) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <div class="min-w-0">
+            <p class="text-[10px] font-semibold uppercase text-slate-400">${esc(e.label)}</p>
+            <p class="font-mono text-[11px] text-slate-700 truncate">${esc(e.url)}</p>
+          </div>
+          <button type="button" data-copy="${esc(e.url)}" class="text-[11px] font-semibold text-brand shrink-0 hover:underline">Copy</button>
+        </div>
+      `).join('');
+    }
+
+    function openMemberModal(member = null) {
+      const v = state.config.vertical;
+      $('memberModalTitle').textContent = member ? `Edit ${v.terms.member}` : `Add ${v.terms.member}`;
+      $('mId').value = member?.id || '';
+      $('mName').value = member?.name || '';
+      $('mPhone').value = member?.phone || '';
+      $('mCustom').value = member?.custom_field || '';
+      $('mStart').value = member?.start_date || '';
+      $('mEnd').value = member?.end_date || '';
+      $('mNotes').value = member?.notes || '';
+      $('mCancelled').checked = Boolean(member?.cancelled);
+      $('mPlan').innerHTML = `<option value="">— No Plan —</option>` +
+        (state.data.plans || []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${inr(p.price_inr)})</option>`).join('');
+      $('mPlan').value = member?.plan_id || '';
+      $('memberModal').classList.remove('hidden');
+    }
+
+    function openPayModal(memberId = '') {
+      $('payMember').innerHTML = (state.data.members || [])
+        .map((m) => `<option value="${esc(m.id)}">${esc(m.name)} (+${esc(m.phone)})</option>`).join('');
+      $('payPlan').innerHTML = (state.data.plans || [])
+        .map((p) => `<option value="${esc(p.id)}" data-price="${esc(p.price_inr)}">${esc(p.name)} (${inr(p.price_inr)})</option>`).join('');
+      if (memberId) {
+        $('payMember').value = memberId;
+        const m = state.data.members.find((x) => x.id === memberId);
+        if (m?.plan_id) $('payPlan').value = m.plan_id;
+      }
+      const sel = $('payPlan').selectedOptions[0];
+      $('payAmount').value = sel?.dataset.price || '';
+      $('payNotes').value = '';
+      $('payModal').classList.remove('hidden');
+    }
+
+    function openPlanModal(plan = null) {
+      $('planModalTitle').textContent = plan ? 'Edit Plan' : 'New Plan';
+      $('pId').value = plan?.id || '';
+      $('pName').value = plan?.name || '';
+      $('pDuration').value = plan?.duration_days || 30;
+      $('pPrice').value = plan?.price_inr || '';
+      $('pPerks').value = plan?.perks || '';
+      $('pActive').checked = plan ? Boolean(plan.active) : true;
+      $('planModal').classList.remove('hidden');
+    }
+
+    async function downloadCsv(path, filename) {
+      const res = await fetch(path, { headers: { 'x-owner-pin': state.pin } });
+      if (!res.ok) return toast('Export failed', 'error');
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast(`Downloaded ${filename}`);
+    }
+
+    // Event bindings
+    $('togglePinVis').addEventListener('click', () => {
+      const inp = $('pinInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      $('togglePinVis').textContent = inp.type === 'password' ? 'Show' : 'Hide';
+    });
+
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      state.pin = $('pinInput').value.trim();
+      $('btnLogin').disabled = true;
+      $('btnLogin').textContent = 'Checking...';
+      try {
+        await loadDashboard();
+        sessionStorage.setItem('owner_pin', state.pin);
+      } catch (err) {
+        showLogin(err.message || 'Invalid PIN');
+      } finally {
+        $('btnLogin').disabled = false;
+        $('btnLogin').textContent = 'Open Dashboard';
+      }
+    });
+
+    const logout = () => {
+      sessionStorage.removeItem('owner_pin');
+      state.pin = '';
+      $('pinInput').value = '';
+      showLogin();
+    };
+    $('btnLogout').addEventListener('click', logout);
+    $('btnLogoutMobile').addEventListener('click', logout);
+
+    document.querySelectorAll('.nav-item').forEach((btn) =>
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab))
+    );
+    document.querySelectorAll('[data-close]').forEach((btn) =>
+      btn.addEventListener('click', () => $(btn.dataset.close).classList.add('hidden'))
+    );
+
+    $('btnRefresh').addEventListener('click', () => loadDashboard().then(() => toast('Data refreshed')));
+    $('btnQuickAddMember').addEventListener('click', () => openMemberModal());
+    $('btnAddMember').addEventListener('click', () => openMemberModal());
+    $('btnAddPlan').addEventListener('click', () => openPlanModal());
+    $('btnOpenManualPay').addEventListener('click', () => openPayModal());
+    $('payPlan').addEventListener('change', () => {
+      const sel = $('payPlan').selectedOptions[0];
+      if (sel?.dataset.price) $('payAmount').value = sel.dataset.price;
+    });
+
+    $('memberSearch').addEventListener('input', renderMembers);
+    $('memberFilter').addEventListener('change', renderMembers);
+    $('paymentSearch').addEventListener('input', renderPayments);
+    $('paymentMethodFilter').addEventListener('change', renderPayments);
+
+    $('btnExportMembers').addEventListener('click', () => downloadCsv('/api/owner/export/members.csv', 'members.csv'));
+    $('btnExportMembersTop').addEventListener('click', () => downloadCsv('/api/owner/export/members.csv', 'members.csv'));
+    $('btnExportPayments').addEventListener('click', () => downloadCsv('/api/owner/export/payments.csv', 'payments.csv'));
+    $('btnExportPaymentsTop').addEventListener('click', () => downloadCsv('/api/owner/export/payments.csv', 'payments.csv'));
+
+    $('btnQuickRemindDue').addEventListener('click', async () => {
+      if (!confirm('Send WhatsApp payment reminders to all non-paused records expiring within 3 days or overdue?')) return;
+      try {
+        const r = await api('/api/owner/notify-bulk', { method: 'POST', body: JSON.stringify({}) });
+        toast(`Sent ${r.sent} reminder(s)${r.failed ? `, ${r.failed} failed` : ''}`, r.failed ? 'info' : 'success');
+        loadDashboard();
+      } catch (e) { toast(e.message, 'error'); }
+    });
+
+    $('btnSeedPlans').addEventListener('click', async () => {
+      const type = state.data?.settings?.business_type || 'gym';
+      try {
+        const r = await api('/api/owner/variant/seed-plans', {
+          method: 'POST',
+          body: JSON.stringify({ business_type: type }),
+        });
+        toast(`Seeded default ${type} plans (${r.seeded})`);
+        loadDashboard();
+      } catch (e) { toast(e.message, 'error'); }
+    });
+
+    $('btnCopyTemplate').addEventListener('click', () => {
+      navigator.clipboard.writeText($('tplBody').textContent || '');
+      toast('Template copied to clipboard');
+    });
+
+    $('memberForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = $('mId').value;
+      const body = {
+        name: $('mName').value.trim(),
+        phone: $('mPhone').value.trim(),
+        plan_id: $('mPlan').value || null,
+        custom_field: $('mCustom').value.trim(),
+        start_date: $('mStart').value || null,
+        end_date: $('mEnd').value || null,
+        notes: $('mNotes').value.trim(),
+        cancelled: $('mCancelled').checked,
+      };
+      try {
+        if (id) {
+          await api(`/api/owner/members/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+          toast('Record updated');
+        } else {
+          await api('/api/owner/members', { method: 'POST', body: JSON.stringify(body) });
+          toast('Record added');
+        }
+        $('memberModal').classList.add('hidden');
+        loadDashboard();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    $('payForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        member_id: $('payMember').value,
+        plan_id: $('payPlan').value,
+        amount_inr: Number($('payAmount').value),
+        method: $('payMethod').value,
+        notes: $('payNotes').value.trim(),
+        send_receipt: $('payReceipt').checked,
+      };
+      try {
+        const r = await api('/api/owner/payments/manual', { method: 'POST', body: JSON.stringify(body) });
+        toast(`Payment recorded! Valid until ${r.newEnd}`);
+        $('payModal').classList.add('hidden');
+        loadDashboard();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    $('planForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = $('pId').value;
+      const body = {
+        name: $('pName').value.trim(),
+        duration_days: Number($('pDuration').value),
+        price_inr: Number($('pPrice').value),
+        perks: $('pPerks').value.trim(),
+        active: $('pActive').checked,
+      };
+      try {
+        if (id) {
+          await api(`/api/owner/plans/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+          toast('Plan updated');
+        } else {
+          await api('/api/owner/plans', { method: 'POST', body: JSON.stringify(body) });
+          toast('Plan created');
+        }
+        $('planModal').classList.add('hidden');
+        loadDashboard();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    $('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        business_type: $('setType').value,
+        business_name: $('setBizName').value.trim(),
+        phone: $('setPhone').value.trim(),
+        whatsapp_number: $('setWaNum').value.trim(),
+        email: $('setEmail').value.trim(),
+        address: $('setAddress').value.trim(),
+        hours: $('setHours').value.trim(),
+        maps_url: $('setMaps').value.trim(),
+        reminder_offsets: $('setOffsets').value,
+      };
+      try {
+        await api('/api/owner/settings', { method: 'PUT', body: JSON.stringify(body) });
+        toast('Settings & variant saved!');
+        loadDashboard();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    // Delegated click actions
+    document.body.addEventListener('click', async (e) => {
+      const goto = e.target.closest('[data-goto]');
+      if (goto) return switchTab(goto.dataset.goto);
+
+      const copy = e.target.closest('[data-copy]');
+      if (copy) {
+        navigator.clipboard.writeText(copy.dataset.copy);
+        return toast('Copied URL');
+      }
+
+      const notify = e.target.closest('[data-notify]');
+      if (notify) {
+        notify.disabled = true;
+        const orig = notify.textContent;
+        notify.textContent = 'Sending...';
+        try {
+          await api(`/api/owner/notify/${notify.dataset.notify}`, { method: 'POST' });
+          toast('WhatsApp reminder sent!');
+          notify.textContent = 'Sent ✓';
+        } catch (err) {
+          toast(err.message, 'error');
+          notify.textContent = orig;
+          notify.disabled = false;
+        }
+        return;
+      }
+
+      const pay = e.target.closest('[data-pay]');
+      if (pay) return openPayModal(pay.dataset.pay);
+
+      const editM = e.target.closest('[data-edit-member]');
+      if (editM) {
+        const m = state.data.members.find((x) => x.id === editM.dataset.editMember);
+        return openMemberModal(m);
+      }
+
+      const delM = e.target.closest('[data-del-member]');
+      if (delM) {
+        if (!confirm('Delete this record and its payment history permanently?')) return;
+        try {
+          await api(`/api/owner/members/${delM.dataset.delMember}`, { method: 'DELETE' });
+          toast('Deleted');
+          loadDashboard();
+        } catch (err) { toast(err.message, 'error'); }
+        return;
+      }
+
+      const editP = e.target.closest('[data-edit-plan]');
+      if (editP) {
+        const p = state.data.plans.find((x) => x.id === editP.dataset.editPlan);
+        return openPlanModal(p);
+      }
+
+      const togP = e.target.closest('[data-toggle-plan]');
+      if (togP) {
+        const nextActive = togP.dataset.active !== 'true';
+        try {
+          await api(`/api/owner/plans/${togP.dataset.togglePlan}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: nextActive }),
+          });
+          toast(nextActive ? 'Plan enabled' : 'Plan hidden');
+          loadDashboard();
+        } catch (err) { toast(err.message, 'error'); }
+        return;
+      }
+
+      const delP = e.target.closest('[data-del-plan]');
+      if (delP) {
+        if (!confirm('Delete this plan? Existing members referencing it will keep no plan.')) return;
+        try {
+          await api(`/api/owner/plans/${delP.dataset.delPlan}`, { method: 'DELETE' });
+          toast('Plan deleted');
+          loadDashboard();
+        } catch (err) { toast(err.message, 'error'); }
+        return;
+      }
+
+      const selV = e.target.closest('[data-select-variant]');
+      if (selV) {
+        $('setType').value = selV.dataset.selectVariant;
+        toast(`Selected ${selV.dataset.selectVariant}. Click "Save Settings" to apply.`, 'info');
+      }
+    });
+
+    // Init
+    loadPublicConfig().then(() => {
+      if (state.pin) loadDashboard().catch(() => {});
+    });
   </script>
 </body>
 </html>
