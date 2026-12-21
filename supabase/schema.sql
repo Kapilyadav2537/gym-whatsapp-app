@@ -58,3 +58,5 @@ insert into plans (name, duration_days, price_inr, perks) values
   ('Half-Yearly Elite', 180, 6999, 'All access + Steam & Diet plan'),
   ('Annual VIP', 365, 11999, 'All access + 4 PT sessions + Guest pass')
 on conflict do nothing;
+
+alter table members add column if not exists last_reminded_on date;

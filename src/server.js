@@ -303,24 +303,31 @@ app.post("/api/webhook/razorpay", async (req, res) => {
   }
 });
 
+// IST calendar date (YYYY-MM-DD), offset by N days from today
+function istDate(offsetDays = 0) {
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  ist.setUTCDate(ist.getUTCDate() + offsetDays);
+  return ist.toISOString().slice(0, 10);
+}
+
 // 4. Daily Due-Date Reminder Cron Endpoint
 app.post("/api/cron/reminders", async (req, res) => {
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && req.headers["x-cron-secret"] !== cronSecret) {
+  // Fail closed: if the secret isn't configured, nobody gets in
+  if (!cronSecret || req.headers["x-cron-secret"] !== cronSecret) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  const today = new Date();
-  const in3Days = new Date(today);
-  in3Days.setUTCDate(today.getUTCDate() + 3);
-  const cutoff = in3Days.toISOString().slice(0, 10);
+  const todayIST = istDate(0);
+  const days = [3, 0, -3].map(istDate); // 3 days before, due today, 3 days after
 
   const { data: dueMembers, error: dueErr } = await supabase
     .from("members")
     .select("*, plans(*)")
     .eq("cancelled", false)
     .not("plan_id", "is", null)
-    .lte("end_date", cutoff);
+    .in("end_date", days)
+    .or(`last_reminded_on.is.null,last_reminded_on.neq.${todayIST}`);
 
   if (dueErr) {
     console.error("Cron query failed:", dueErr.message);
@@ -347,7 +354,10 @@ app.post("/api/cron/reminders", async (req, res) => {
       );
       await supabase
         .from("members")
-        .update({ reminders_sent: (m.reminders_sent || 0) + 1 })
+        .update({
+          reminders_sent: (m.reminders_sent || 0) + 1,
+          last_reminded_on: todayIST,
+        })
         .eq("id", m.id);
       sent++;
     } catch (e) {
