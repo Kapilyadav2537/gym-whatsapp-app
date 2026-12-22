@@ -137,12 +137,15 @@ function verifyMetaSignature(req) {
 
 async function logMessage(memberId, direction, messageType, body) {
   try {
-    await supabase.from("message_logs").insert({
+    const { error } = await supabase.from("message_logs").insert({
       member_id: memberId,
       direction,
       message_type: messageType,
       body: String(body || "").slice(0, 2000),
     });
+    if (error) {
+      console.error("message_logs insert failed:", error.message);
+    }
   } catch (e) {
     console.warn("message_logs insert skipped:", e.message);
   }

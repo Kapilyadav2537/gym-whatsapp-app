@@ -5,7 +5,8 @@
   "description": "Free-tier Gym Owner Dashboard + WhatsApp Cloud API + Razorpay automation",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test:env": "node test-env.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
