@@ -83,3 +83,10 @@ insert into plans (name, duration_days, price_inr, perks) values
   ('Half-Yearly Elite', 180, 6999, 'All access + Steam & Diet plan'),
   ('Annual VIP', 365, 11999, 'All access + 4 PT sessions + Guest pass')
 on conflict (name) do nothing;
+
+-- Enable RLS on all tables (Express backend uses service_role key exclusively)
+alter table business_settings enable row level security;
+alter table plans enable row level security;
+alter table members enable row level security;
+alter table payments enable row level security;
+alter table message_logs enable row level security;

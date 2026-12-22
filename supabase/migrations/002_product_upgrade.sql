@@ -15,6 +15,8 @@ create table if not exists business_settings (
   updated_at timestamptz default now()
 );
 
+alter table business_settings enable row level security;
+
 insert into business_settings (id, business_type, business_name)
 values (1, 'gym', 'IronPulse Fitness')
 on conflict (id) do nothing;
